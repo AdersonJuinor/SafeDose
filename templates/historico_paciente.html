@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Histórico do Paciente - SafeDose</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+
+<body>
+    <div class="envoltura-conteudo">
+        <header class="barra-navegacao">
+            <div class="logo">
+                <i class="fa-solid fa-heart-pulse logo-icon"></i>
+                <div class="grupo-texto-logo">
+                    <div class="logo-principal">SafeDose</div>
+                    <p class="subtitulo-logo">Ferramenta de apoio para profissionais da saúde</p>
+                </div>
+            </div>
+            {% if session['name'] is defined and session['name'] %}
+            <div class="info-usuario">
+                <i class="fa-solid fa-circle-user icone-usuario"></i>
+                <span>
+                    {% set prof = session.get('profession') or '' %}
+                    {% if prof and prof.lower().startswith('m') %}
+                    Olá, Dr(a). {{ session['name'] }}
+                    {% elif prof and prof.lower().startswith('e') %}
+                    Olá, Enf. {{ session['name'] }}
+                    {% elif prof and prof.lower().startswith('f') %}
+                    Olá, Farm. {{ session['name'] }}
+                    {% elif prof and prof.lower().startswith('n') %}
+                    Olá, Nutri. {{ session['name'] }}
+                    {% elif prof and prof.lower().startswith('fi') %}
+                    Olá, Fisio. {{ session['name'] }}
+                    {% else %}
+                    Olá, {{ session['name'] }}
+                    {% endif %}
+                </span>
+                <a href="/registrar_profissional" class="botao-editar-inline">Editar</a>
+                <a href="/sair" class="botao-sair">Sair</a>
+            </div>
+            {% endif %}
+        </header>
+
+        <main class="container-geral">
+            <h1 class="titulo-pagina">Histórico de {{ paciente_nome }}</h1>
+
+            {% macro format_tempo_gtt(t) %}
+            {% if not t %}
+            Nenhum
+            {% else %}
+            {% set s = (t|string).strip() %}
+            {% set parts = s.split() %}
+            {% set num = parts[0] if parts|length > 0 else s %}
+            {% set unit_raw = parts[-1]|lower if parts|length > 1 else '' %}
+            {% set v = num|float if num is not none else 0 %}
+            {% if 'hour' in unit_raw or unit_raw == 'h' or unit_raw.startswith('h') %}
+            {% if v == 1 %}
+            1 hora
+            {% elif v is number and v.is_integer() %}
+            {{ v|int }} horas
+            {% else %}
+            {{ v }} horas
+            {% endif %}
+            {% else %}
+            {% if v == 1 %}
+            1 minuto
+            {% elif v is number and v.is_integer() %}
+            {{ v|int }} minutos
+            {% else %}
+            {{ v }} minutos
+            {% endif %}
+            {% endif %}
+            {% endif %}
+            {% endmacro %}
+
+            <div class="container-busca">
+                <div class="input-with-icon">
+                    <input type="text" id="barra_busca" placeholder="Buscar medicamento por nome...">
+                    <i class="fas fa-search icon-search" aria-hidden="true"></i>
+                </div>
+            </div>
+
+            <section class="lista-pacientes" id="lista_historicos" data-paciente-id="{{ paciente_id }}">
+
+                {% for entry in history %}
+                <article class="cartao-historico" data-id="{{ entry.id }}">
+                    <div class="info-historico">
+                        <h3>{{ entry.nome_medicamento }}</h3>
+                        <p><strong>Data:</strong> {{ entry.formatted_timestamp }}</p>
+                        {% if entry.dose_prescrita is not none and entry.dose_prescrita|trim != '' %}
+                        <p><strong>Tipo:</strong> Dosagem</p>
+                        <p><strong>Dosagem Prescrita:</strong> {{ entry.dose_prescrita }}</p>
+                        <p><strong>Concentração:</strong> {{ entry.concentracao or 'Nenhuma' }}</p>
+                        <p><strong>Resultado:</strong> {{ entry.dose_calculada }}</p>
+                        {% else %}
+                        <p><strong>Tipo:</strong> Gotejamento</p>
+                        <p><strong>Volume:</strong>
+                            {% if entry.gtt_volume %}
+                            {% set vol = entry.gtt_volume|string %}
+                            {% set vol_lower = vol|lower %}
+                            {% if 'ml' in vol_lower or 'gtt' in vol_lower or 'l' in vol_lower %}
+                            {{ vol }}
+                            {% else %}
+                            {{ vol }} ml
+                            {% endif %}
+                            {% else %}
+                            Nenhum
+                            {% endif %}
+                        </p>
+                        <p><strong>Tempo:</strong> {{ format_tempo_gtt(entry.gtt_tempo) }}</p>
+                        <p><strong>Equipo:</strong> {{ entry.gtt_equipo or 'Nenhum' }}</p>
+                        <p><strong>Resultado:</strong> {{ entry.dose_calculada }}</p>
+                        {% endif %}
+                        <div id="caixa-alertas-historico" class="caixa-alertas">
+                            <h4>Alertas:</h4>
+
+                            {% if entry.recomputed_alertas and entry.recomputed_alertas|length > 0 %}
+
+                            {% set ns = namespace(shown=False) %}
+                            {% for a in entry.recomputed_alertas %}
+                            {% set atype = a.type if a.type is defined else (a['type'] if a['type'] is defined else '')
+                            %}
+                            {% set amsg = a.message if a.message is defined else (a['message'] if a['message'] is
+                            defined else str(a)) %}
+                            {% if atype == 'success' %}
+
+                            {% else %}
+                            {% if atype == 'error' or atype == 'critical' %}
+                            {% set cls = 'alerta-erro' %}
+                            {% else %}
+                            {% set cls = 'alerta-aviso' %}
+                            {% endif %}
+                            <p class="alerta-item {{ cls }}">{{ amsg }}</p>
+                            {% set ns.shown = True %}
+                            {% endif %}
+                            {% endfor %}
+                            {% if not ns.shown %}
+                            <p class="alerta-item alerta-sucesso">Nenhum</p>
+                            {% endif %}
+                            {% elif entry.alertas and entry.alertas.strip() %}
+                            {% set ns2 = namespace(shown=False) %}
+                            {% for raw in entry.alertas.split(',') %}
+                            {% set alert = raw.strip() %}
+                            {% if alert %}
+                            {% set a_low = alert.lower() %}
+                            {% if 'sucesso' in a_low or 'realizado com sucesso' in a_low %}
+
+                            {% else %}
+                            {% if 'contraindicado' in a_low or 'contraindica' in a_low or 'contra-indica' in a_low %}
+                            {% set cls = 'alerta-erro' %}
+                            {% elif 'intera' in a_low or 'n\u00e3o recomendado' in a_low or 'n\u00e3o recomend' in a_low
+                            or 'idade' in a_low %}
+                            {% set cls = 'alerta-aviso' %}
+                            {% else %}
+                            {% set cls = 'alerta-aviso' %}
+                            {% endif %}
+                            <p class="alerta-item {{ cls }}">{{ alert }}</p>
+                            {% set ns2.shown = True %}
+                            {% endif %}
+                            {% endif %}
+                            {% endfor %}
+                            {% if not ns2.shown %}
+                            <p class="alerta-item alerta-sucesso">Nenhum</p>
+                            {% endif %}
+                            {% else %}
+                            <p class="alerta-item alerta-sucesso">Nenhum</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="acoes-cartao-paciente">
+                        <div class="acoes-esquerda">
+                            {% if entry.dose_prescrita is not none %}
+                            <a href="/calculadora/{{ entry.paciente_id }}?medication={{ entry.nome_medicamento|urlencode }}&prescribed_dose={{ entry.dose_prescrita|urlencode }}&concentration={{ entry.concentracao|urlencode }}&calc_type=dose"
+                                class="botao-acao">
+                                <i class="fas fa-edit"></i><span>Editar</span>
+                            </a>
+                            {% else %}
+                            <a href="/calculadora/{{ entry.paciente_id }}?medication={{ entry.nome_medicamento|urlencode }}&calc_type=gtt&gtt_volume={{ entry.gtt_volume|urlencode }}&gtt_time={{ entry.gtt_tempo|urlencode }}&gtt_equipo={{ entry.gtt_equipo|urlencode }}"
+                                class="botao-acao">
+                                <i class="fas fa-edit"></i><span>Editar</span>
+                            </a>
+                            {% endif %}
+                        </div>
+                        <div class="acoes-direita">
+                            <button class="botao-acao botao-deletar" data-id="{{ entry.id }}"><i
+                                    class="fas fa-trash-alt"></i><span>Deletar</span></button>
+                        </div>
+                    </div>
+                </article>
+                {% else %}
+                <p class="sem-resultados">Nenhum histórico encontrado.</p>
+                {% endfor %}
+            </section>
+
+            <div class="acoes-formulario-rodape">
+                <a href="/principal" class="botao botao-secundario">Voltar</a>
+            </div>
+        </main>
+    </div>
+    <div id="modal-confirmacao-exclusao" class="sobreposicao-modal">
+        <div class="conteudo-modal">
+            <h3>Confirmar Exclusão</h3>
+            <p>Tem certeza que deseja excluir este registro?</p>
+            <div class="acoes-modal">
+                <button id="botao_confirmar_deletar" class="botao botao-deletar">Excluir</button>
+                <button id="botao_cancelar_deletar" class="botao botao-secundario">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2025 SafeDose</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/historico_paciente.js') }}"></script>
+</body>
+
+</html>

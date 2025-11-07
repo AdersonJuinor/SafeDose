@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Calculadora - SafeDose</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+
+<body>
+    <div class="envoltura-conteudo">
+        <header class="barra-navegacao">
+            <div class="logo">
+                <i class="fa-solid fa-heart-pulse logo-icon"></i>
+                <div class="grupo-texto-logo">
+                    <div class="logo-principal">SafeDose</div>
+                    <p class="subtitulo-logo">Ferramenta de apoio para profissionais da saúde</p>
+                </div>
+            </div>
+
+            {% if session.get('name') %}
+            <div class="info-usuario">
+                <i class="fa-solid fa-circle-user icone-usuario"></i>
+                <span id="saudacao-profissional">
+                    {% set prof = session.get('profession') or '' %}
+                    {% if prof and prof.lower().startswith('m') %}
+                    Olá, Dr(a). {{ session['name'] }}
+                    {% elif prof and prof.lower().startswith('e') %}
+                    Olá, Enf. {{ session['name'] }}
+                    {% elif prof and prof.lower().startswith('f') %}
+                    Olá, Farm. {{ session['name'] }}
+                    {% elif prof and prof.lower().startswith('n') %}
+                    Olá, Nutri. {{ session['name'] }}
+                    {% elif prof and prof.lower().startswith('fi') %}
+                    Olá, Fisio. {{ session['name'] }}
+                    {% else %}
+                    Olá, {{ session['name'] }}
+                    {% endif %}
+                </span>
+                <a href="/registrar_profissional" class="botao-editar-inline">Editar</a>
+                <a href="/sair" class="botao-sair">Sair</a>
+            </div>
+            {% endif %}
+
+        </header>
+
+        <main class="container-geral" data-paciente-id="{{ paciente.id if paciente is defined else '' }}"
+            data-prof-name="{{ session.get('name','') }}" data-profession="{{ session.get('profession','') }}">
+            <div class="cartao">
+                <h1 class="titulo-pagina">Calculadora de {{ paciente.nome if paciente is defined else '' }}</h1>
+
+
+                <form id="form-calculadora" novalidate>
+                    <div class="grupo-formulario">
+                        <label for="medicamento">Nome do Medicamento</label>
+                        <select id="medicamento" name="medicamento" required>
+                            <option value="">Selecione...</option>
+                            {% for med in medicamentos %}
+                            <option value="{{ med.nome }}" data-unidade="{{ med.unidade_dose }}">{{ med.nome }}</option>
+                            {% endfor %}
+                        </select>
+
+                        <span class="mensagem-erro" id="medication-error">Campo obrigatório.</span>
+                    </div>
+
+                    <div class="calculo-linha">
+                        <div class="calculo-col-left">
+                            <div class="grupo-formulario">
+                                <label>Tipo de Cálculo:</label>
+                                <div class="radio-grupo">
+                                    <label class="item-radio" for="calc-dose">
+                                        <input type="radio" id="calc-dose" name="calc-type" value="dose" checked>
+                                        Dosagem
+                                    </label>
+                                    <label class="item-radio" for="calc-gtt">
+                                        <input type="radio" id="calc-gtt" name="calc-type" value="gtt">
+                                        Gotejamento
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="calculo-col-right">
+                            <hr class="separator" />
+
+                            <div id="campos-dosagem">
+                                <p><strong>Cálculo de Dosagem</strong></p>
+                                <div class="grupo-formulario-inline">
+                                    <div class="grupo-formulario">
+                                        <label for="dose-prescrita">Dosagem Prescrita</label>
+                                        <input type="number" id="dose-prescrita" name="dose_prescrita" step="0.01"
+                                            min="0" />
+                                        <span class="mensagem-erro" id="erro_dose_prescrita">Campo obrigatório.</span>
+                                    </div>
+                                    <div class="grupo-formulario">
+                                        <label for="unidade_prescrita">Unidade</label>
+                                        <select id="unidade_prescrita" name="unidade_prescrita">
+                                            <option value="">Selecione...</option>
+                                            {% for u in unidades_prescrita %}
+                                            <option value="{{ u }}">{{ u }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <span class="mensagem-erro" id="unidade_prescrita_error">Campo
+                                            obrigatório.</span>
+                                    </div>
+                                </div>
+
+                                <div class="grupo-formulario oculto" id="doses-por-dia-group">
+                                    <label for="doses-por-dia">Doses por Dia</label>
+                                    <input type="number" id="doses-por-dia" name="doses_por_dia" min="1" step="1"
+                                        value="1" />
+                                    <span class="mensagem-erro" id="doses-per-day-error">Campo obrigatório.</span>
+                                </div>
+
+                                <p><strong>Concentração Disponível (massa/volume)</strong></p>
+                                <div class="grupo-formulario-inline concentration-group-inline">
+                                    <div class="grupo-formulario concentration-field">
+                                        <label for="concentracao-massa-valor">Massa</label>
+                                        <input type="number" id="concentracao-massa-valor"
+                                            name="concentracao_massa_valor" step="0.01" min="0" />
+                                        <span class="mensagem-erro" id="concentracao_massa_valor_error">Campo
+                                            obrigatório.</span>
+                                    </div>
+                                    <div class="grupo-formulario concentration-field">
+                                        <label for="concentracao-massa-unidade">Unidade</label>
+                                        <select id="concentracao-massa-unidade" name="concentracao_massa_unidade">
+                                            <option value="">Selecione...</option>
+                                            <option value="mg">mg</option>
+                                            <option value="mcg">mcg</option>
+                                        </select>
+                                        <span class="mensagem-erro" id="concentracao_massa_unidade_error">Campo
+                                            obrigatório.</span>
+                                    </div>
+                                    <div class="grupo-formulario concentration-field">
+                                        <label for="concentracao-volume-valor">Volume</label>
+                                        <input type="number" id="concentracao-volume-valor"
+                                            name="concentracao_volume_valor" step="0.01" min="0" />
+                                        <span class="mensagem-erro" id="concentracao_volume_valor_error">Campo
+                                            obrigatório.</span>
+                                    </div>
+                                    <div class="grupo-formulario concentration-field">
+                                        <label for="concentracao-volume-unidade">Unidade</label>
+                                        <select id="concentracao-volume-unidade" name="concentracao_volume_unidade">
+                                            <option value="">Selecione...</option>
+                                            <option value="ml">ml</option>
+                                            <option value="l">l</option>
+                                        </select>
+                                        <span class="mensagem-erro" id="concentracao_volume_unidade_error">Campo
+                                            obrigatório.</span>
+                                    </div>
+
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="gtt-fields" class="oculto">
+                            <p><strong>Cálculo de Gotejamento</strong></p>
+                            <div class="grupo-formulario-inline" id="gtt-input-group">
+                                <div class="grupo-formulario">
+                                    <label for="volume-gtt">Volume Total (ml)</label>
+                                    <input type="number" id="volume-gtt" name="volume_gtt" step="0.01" min="0" />
+                                    <span class="mensagem-erro" id="volume_gtt_error">Campo obrigatório.</span>
+                                </div>
+                                <div class="grupo-formulario gtt-time-group">
+                                    <label for="tempo-gtt">Tempo de Infusão</label>
+                                    <input type="number" id="tempo-gtt" name="tempo_gtt" step="1" min="0" />
+                                    <span class="mensagem-erro" id="tempo_gtt_error">Campo obrigatório.</span>
+                                </div>
+
+                                <div class="grupo-formulario">
+                                    <label for="unidade-tempo-gtt">Unidade de Tempo</label>
+                                    <select id="unidade-tempo-gtt" name="unidade_tempo_gtt" required>
+                                        <option value="">Selecione...</option>
+                                        <option value="hours">h</option>
+                                        <option value="minutes">min</option>
+                                    </select>
+                                    <span class="mensagem-erro" id="unidade_tempo_gtt_error">Campo obrigatório.</span>
+                                </div>
+
+                                <div class="grupo-formulario">
+                                    <label for="equipo-gtt">Tipo de Equipo</label>
+                                    <select id="equipo-gtt" name="equipo_gtt" required>
+                                        <option value="">Selecione...</option>
+                                        <option value="microgotas">Microgotas (60 gtt/ml)</option>
+                                        <option value="macrogotas">Macrogotas (20 gtt/ml)</option>
+                                    </select>
+                                    <span class="mensagem-erro" id="equipo_gtt_error">Campo obrigatório.</span>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <div class="acoes-formulario">
+                            <button type="submit" class="botao botao-primario">Calcular</button>
+                            <button type="button" class="botao botao-secundario" id="botao-limpar">Limpar
+                                Campos</button>
+                        </div>
+
+
+                        <div id="resultado" class="caixa-resultado oculto">
+                            <h3>Resultado do Cálculo</h3>
+                            <p id="linha_dosagem" class="oculto"><strong>Dosagem Final:</strong> <span
+                                    id="dosagem_final"></span></p>
+                            <p id="linha-gotejamento" class="oculto"><strong>Gotejamento:</strong> <span
+                                    id="resultado-gotejamento"></span>
+                            </p>
+                            <div id="caixa-alertas" class="caixa-alertas"></div>
+                        </div>
+                </form>
+                <div class="cartao-rodape">
+                    <div class="acoes-formulario-rodape">
+                        <a href="/principal" class="botao botao-secundario">Voltar</a>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+    <footer class="footer">
+        <p>&copy; 2025 SafeDose</p>
+    </footer>
+    <script src="/static/js/calculadora.js?v=4"></script>
+</body>
+
+</html>

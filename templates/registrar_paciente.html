@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Registrar Paciente - SafeDose</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <meta name="x-translate-pt" content="true">
+</head>
+
+<body>
+    <div class="envoltura-conteudo">
+        <header class="barra-navegacao">
+            <div class="logo">
+                <i class="fa-solid fa-heart-pulse logo-icon"></i>
+                <div class="grupo-texto-logo">
+                    <div class="logo-principal">SafeDose</div>
+                    <p class="subtitulo-logo">Ferramenta de apoio para profissionais da saúde</p>
+                </div>
+            </div>
+            <nav class="menu-navegacao">
+            </nav>
+            {% if session['name'] is defined and session['name'] %}
+            <div class="info-usuario">
+                <i class="fa-solid fa-circle-user icone-usuario"></i>
+                <span>
+                    {% set prof = session.get('profession') or '' %}
+                    {% if prof and prof.lower().startswith('m') %}
+                    Olá, Dr(a). {{ session['name'] }}
+                    {% elif prof and prof.lower().startswith('e') %}
+                    Olá, Enf. {{ session['name'] }}
+                    {% elif prof and prof.lower().startswith('f') %}
+                    Olá, Farm. {{ session['name'] }}
+                    {% elif prof and prof.lower().startswith('n') %}
+                    Olá, Nutri. {{ session['name'] }}
+                    {% elif prof and prof.lower().startswith('fi') %}
+                    Olá, Fisio. {{ session['name'] }}
+                    {% else %}
+                    Olá, {{ session['name'] }}
+                    {% endif %}
+                </span>
+                <a href="/registrar_profissional" class="botao-editar-inline">Editar</a>
+                <a href="/sair" class="botao-sair">Sair</a>
+            </div>
+            {% endif %}
+        </header>
+        <main class="container-geral">
+            <div class="cartao">
+                <h1 class="cartao-titulo">Cadastro de Paciente</h1>
+                <form id="form-paciente" action="/paciente" method="post" novalidate>
+                    <div class="grupo-formulario">
+                        <label for="name">Nome</label>
+                        <input type="text" id="name" name="name" required>
+                        <span class="mensagem-erro">Campo obrigatório.</span>
+                    </div>
+                    <div class="grupo-formulario">
+                        <label for="birthdate">Data de Nascimento</label>
+                        <input type="date" id="birthdate" name="birthdate" required>
+                        <span class="mensagem-erro">Campo obrigatório.</span>
+                    </div>
+                    <div class="grupo-formulario">
+                        <label for="weight">Peso (kg)</label>
+                        <input type="number" id="weight" name="weight" step="0.1" required>
+                        <span class="mensagem-erro">Campo obrigatório.</span>
+                    </div>
+                    <div class="grupo-formulario">
+                        <label for="allergies">Alergias</label>
+                        <input type="text" id="allergies" name="allergies"
+                            placeholder="Separe por vírgulas (Ex: Dipirona, Paracetamol)">
+                    </div>
+                    <div class="grupo-formulario">
+                        <label for="medications">Medicamentos em Uso</label>
+                        <input type="text" id="medications" name="medications"
+                            placeholder="Separe por vírgulas (Ex: Losartana, Metformina)">
+                    </div>
+                    <div class="grupo-formulario">
+                        <label for="renal_function">Função Renal</label>
+                        <select id="renal_function" name="renal_function">
+                            <option value="Normal">Normal</option>
+                            <option value="Insuficiência leve">Insuficiência leve</option>
+                            <option value="Insuficiência moderada">Insuficiência moderada</option>
+                            <option value="Insuficiência grave">Insuficiência grave</option>
+                        </select>
+                    </div>
+                    <div class="grupo-formulario">
+                        <label for="hepatic_function">Função Hepática</label>
+                        <select id="hepatic_function" name="hepatic_function">
+                            <option value="Normal">Normal</option>
+                            <option value="Insuficiência leve">Insuficiência leve</option>
+                            <option value="Insuficiência moderada">Insuficiência moderada</option>
+                            <option value="Insuficiência grave">Insuficiência grave</option>
+                        </select>
+                    </div>
+                    <div class="acoes-formulario">
+                        <button type="submit" class="botao botao-primario">Salvar</button>
+                        <button type="reset" class="botao botao-secundario">Limpar Campos</button>
+                    </div>
+                </form>
+            </div>
+            <div class="acoes-formulario-rodape">
+                <a href="/principal" class="botao botao-secundario">Voltar</a>
+            </div>
+        </main>
+    </div>
+    <footer class="footer">
+        <p>&copy; 2025 SafeDose</p>
+    </footer>
+    <script src="{{ url_for('static', filename='js/registrar_paciente.js') }}"></script>
+</body>
+
+</html>
