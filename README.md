@@ -34,8 +34,8 @@ Ele combina cálculos de dosagem e gotejamento com verificações automáticas d
 ### 1. Clonar o Repositório
 
 ```bash
-git clone [https://www.youtube.com/shorts/3mMG25WHLkU](https://www.youtube.com/shorts/3mMG25WHLkU)
-cd SafeDose_Novo
+git clone https://github.com/AdersonJuinor/SafeDose
+cd SafeDose
 ```
 
 ### 2. Instalar as Dependências
